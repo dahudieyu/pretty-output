@@ -2,7 +2,7 @@
   "name": "pretty-output",
   "displayName": "Pretty Output",
   "description": "Extensible terminal formatting for JSON, Python objects, Java records and structural HTML/XML.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "dahudieyu",
   "engines": {
     "vscode": "^1.93.0"
@@ -17,7 +17,7 @@
   ],
   "scripts": {
     "test": "node --test test/test.js",
-    "check": "node --check src/extension.js && node --check src/registry.js && node --check src/markup.js && node --check src/stream.js && node --check src/cli.js",
+    "check": "node --check src/extension.js && node --check src/registry.js && node --check src/markup.js && node --check src/stream.js && node --check src/cli.js && node --check src/fields.js",
     "package": "npx --yes @vscode/vsce package --allow-missing-repository --no-dependencies"
   },
   "contributes": {

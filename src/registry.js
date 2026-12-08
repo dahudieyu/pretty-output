@@ -1,5 +1,6 @@
 'use strict';
 const { formatRepr } = require('./formatter');
+const { inspectFields } = require('./fields');
 const { inspectMarkup } = require('./markup');
 
 function bracketStatus(text) {
@@ -59,6 +60,9 @@ function createRegistry() {
     registry.register({ id: 'java-object', priority: 15,
         detect: text => /^\s*[A-Z][\w.$]*\[\s*[\w$]+\s*=/.test(text),
         format: (text, options) => { const status = bracketStatus(text); return { status, text: status === 'complete' ? formatRepr(text, options.indentSize) : text }; } });
+    registry.register({ id: 'python-fields', priority: 12,
+        detect: text => /^\s*[A-Za-z_]\w*=/.test(text),
+        format: (text, options) => inspectFields(text, options.indentSize || 4) });
     registry.register({ id: 'python-repr', priority: 10, detect: text => {
         try { JSON.parse(text); return false; } catch {}
         return /^\s*(?:[\[({]|[\w.]+\s*\()/.test(text) && !/^\s*\[[A-Z][A-Z\d_ -]*\]/.test(text);

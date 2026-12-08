@@ -1,4 +1,7 @@
 """Independent format providers for Python's original-terminal adapter."""
+import ast
+import io
+import tokenize
 import json
 import re
 
@@ -60,6 +63,49 @@ def format_markup(text, indent=4):
         return text
 
 
+def format_fields(text, repr_formatter, indent=4, limit=1048576):
+    """Format Pydantic-style str: key=value key=value, without inventing a type."""
+    source = text.strip()
+    if not re.match(r'[A-Za-z_]\w*=', source) or len(source) > limit:
+        return text
+    try:
+        tokens = list(tokenize.generate_tokens(io.StringIO(source).readline))
+        offsets = [0]
+        for line in source.splitlines(keepends=True):
+            offsets.append(offsets[-1] + len(line))
+        starts, depth = [], 0
+        for index, token in enumerate(tokens[:-1]):
+            if token.type == tokenize.OP:
+                if token.string in '[({':
+                    depth += 1
+                elif token.string in '])}':
+                    depth -= 1
+                if depth < 0 or depth > 100:
+                    return text
+            elif depth == 0 and token.type == tokenize.NAME and tokens[index + 1].string == '=':
+                start = offsets[token.start[0] - 1] + token.start[1]
+                if start == 0 or source[start - 1].isspace():
+                    starts.append(start)
+        if depth or len(starts) < 2 or starts[0] != 0:
+            return text
+        fields = []
+        structured = False
+        for begin, end in zip(starts, starts[1:] + [len(source)]):
+            field = source[begin:end].strip()
+            match = re.fullmatch(r'([A-Za-z_]\w*)=(.+)', field, re.S)
+            if not match:
+                return text
+            value = match[2]
+            node = ast.parse(value, mode='eval').body  # Validate syntax; never evaluate.
+            if not isinstance(node, (ast.Constant, ast.List, ast.Tuple, ast.Dict, ast.Set, ast.Call, ast.UnaryOp)):
+                return text
+            structured |= isinstance(node, (ast.List, ast.Tuple, ast.Dict, ast.Set, ast.Call)) or isinstance(getattr(node, 'value', None), str)
+            fields.append(match[1] + '=' + repr_formatter(value, indent, limit))
+        return '\n'.join(fields) if structured else text
+    except (SyntaxError, ValueError, tokenize.TokenError, IndentationError, RecursionError):
+        return text
+
+
 def format_output(text, repr_formatter, indent=4, limit=1048576, disabled=()):
     if len(text) > limit:
         return text
@@ -82,6 +128,8 @@ def format_output(text, repr_formatter, indent=4, limit=1048576, disabled=()):
         return text
     if 'markup' not in disabled and re.match(r'\s*<[A-Za-z!?]', text):
         return format_markup(text, indent)
+    if 'python-fields' not in disabled and re.match(r'\s*[A-Za-z_]\w*=', text):
+        return format_fields(text, repr_formatter, indent, limit)
     if 'python-repr' not in disabled:
         return repr_formatter(text, indent, limit)
     return text

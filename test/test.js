@@ -336,6 +336,29 @@ class PythonOutputTests(unittest.TestCase):
             unregister()
         self.assertEqual(format_output('custom', format_repr), 'custom')
 
+    def test_field_sequence_and_loop(self):
+        from pretty_formats import format_output
+        text = "content='你好\\n name=fake' additional_kwargs={'reasoning_content': 'say \"hello\"'} response_metadata={} id='abc' tool_calls=[]"
+        formatted = format_output(text, format_repr)
+        self.assertIn("content='你好\\n name=fake'\nadditional_kwargs={\n", formatted)
+        self.assertIn("\nid='abc'\ntool_calls=[]", formatted)
+        self.assertEqual(format_output(text, format_repr, disabled=('python-fields',)), text)
+        for value in ['status=ok count=2', 'temperature=23 humidity=45', "INFO content='hello' data={}", "content='broken data={}"]:
+            self.assertEqual(format_output(value, format_repr), value)
+        class Message:
+            def __str__(self):
+                return text
+        native = builtins.print
+        try:
+            install(colors=False)
+            tty = Terminal()
+            with contextlib.redirect_stdout(tty):
+                for message in [Message(), Message()]:
+                    print(message)
+            self.assertEqual(tty.getvalue(), (formatted + '\n') * 2)
+        finally:
+            builtins.print = native
+
     def test_print_contract(self):
         native = builtins.print
         try:
@@ -397,10 +420,34 @@ class PythonOutputTests(unittest.TestCase):
 if __name__ == '__main__':
     unittest.main()
 `;
-test('Python formatter, print contract and PTY integration (5 checks)', () => {
+test('Python formatter, print contract and PTY integration (6 checks)', () => {
     const result = spawnSync(process.env.PRETTY_TEST_PYTHON || 'python3', ['-B', '-c', pythonSource, path.join(__dirname, 'test.js')], {
         encoding: 'utf8', timeout: 30000, env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' }
     });
     assert.equal(result.status, 0, result.stderr || result.error?.message);
+});
+}
+
+{
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { createRegistry } = require('../src/registry');
+const { OutputStream } = require('../src/stream');
+test('standalone message fields preserve quoted whitespace and expand nested values', () => {
+    const registry = createRegistry();
+    const text = "content='你好\\n name=fake' additional_kwargs={'reasoning': 'say hello'} response_metadata={} id='abc' tool_calls=[]";
+    const result = registry.process(text);
+    assert.equal(result.format, 'python-fields');
+    assert.ok(result.text.startsWith("content='你好\\n name=fake'\nadditional_kwargs={\n"));
+    assert.ok(result.text.endsWith("\nid='abc'\ntool_calls=[]"));
+    assert.equal(registry.process(text, { disabledFormats: ['python-fields'] }).text, text);
+    for (const value of ['status=ok count=2', 'temperature=23 humidity=45', "INFO content='hello' data={}"]) {
+        assert.equal(registry.process(value).text, value);
+    }
+    let output = '';
+    const stream = new OutputStream(value => output += value);
+    for (const character of text + '\n' + text + '\n') stream.push(character);
+    stream.end();
+    assert.equal(output, (result.text + '\n').repeat(2));
 });
 }
