@@ -4,12 +4,12 @@ Pretty Output is a VS Code extension that formats structured terminal output wit
 
 - Version: `0.1.1`
 - Publisher: `dahudieyu`
-- Extension ID: `dahudieyu.pretty-output`
+- Extension ID: `dahudieyu.pretty-agent-output`
 - Requires VS Code `1.93.0` or later and a trusted workspace.
 
 ### Installation and quick start
 
-In the VS Code Extensions view, select **… → Install from VSIX…** and choose `pretty-output-0.1.1.vsix`.
+In the VS Code Extensions view, select **… → Install from VSIX…** and choose `pretty-agent-output-0.1.1.vsix`.
 
 After installing or updating, restart VS Code, close existing terminals, and create a new terminal so the Python integration can load.
 
@@ -138,7 +138,7 @@ Node.js and Python are required for the test suite. Missing language runtimes ar
 | `PRETTY_TEST_SDK` | C/C++ SDK path |
 | `PRETTY_TEST_PYTHON` | Python interpreter for integration tests |
 
-Packaging uses the official `@vscode/vsce` tool and requires npm network access on first use. It generates `pretty-output-0.1.1.vsix`, which can be uploaded to Marketplace. Updating the package version changes the generated filename.
+Packaging uses the official `@vscode/vsce` tool and requires npm network access on first use. It generates `pretty-agent-output-0.1.1.vsix`, which can be uploaded to Marketplace. Updating the package version changes the generated filename.
 
 ### Adding format providers
 
@@ -147,7 +147,7 @@ Processing pipeline: input adapter → bounded stream buffer → format detectio
 Other VS Code extensions can register synchronous JavaScript providers:
 
 ```js
-const extension = vscode.extensions.getExtension('dahudieyu.pretty-output');
+const extension = vscode.extensions.getExtension('dahudieyu.pretty-agent-output');
 if (!extension) return;
 const api = await extension.activate();
 const registration = api.registerFormatter({
@@ -194,7 +194,7 @@ pretty-output/
 ├── CHANGELOG.md         Release notes
 ├── LICENSE              Full MIT license text
 ├── README.md            Usage and development documentation
-└── pretty-output-0.1.1.vsix
+└── pretty-agent-output-0.1.1.vsix
 ```
 
 ### License
@@ -215,12 +215,12 @@ VS Code 终端输出格式化插件。将嵌套数据展开缩进，并为括号
 
 - 当前版本：`0.1.1`
 - 发布者：`dahudieyu`
-- 插件 ID：`dahudieyu.pretty-output`
+- 插件 ID：`dahudieyu.pretty-agent-output`
 - VS Code：`1.93.0` 或更新版本
 
 ## 安装与使用
 
-在 VS Code 扩展面板右上角选择「… → 从 VSIX 安装」，选择本目录的 `pretty-output-0.1.1.vsix`。
+在 VS Code 扩展面板右上角选择「… → 从 VSIX 安装」，选择本目录的 `pretty-agent-output-0.1.1.vsix`。
 
 安装或更新后，重新打开 VS Code，并关闭旧终端、新建终端。需要信任当前工作区。
 
@@ -343,7 +343,7 @@ npm run package
 
 测试需要 Node.js 和 Python；语言运行环境缺失会显示 skip。设置 `PRETTY_REQUIRE_LANGUAGES=1` 可要求所有语言环境可用。Java 可用 `PRETTY_TEST_JAVA` 指定路径；macOS 也会尝试已有 PyCharm/DBeaver 的 JVM。`PRETTY_TEST_SDK` 可指定 C/C++ SDK；`PRETTY_TEST_PYTHON` 可指定 Python 集成测试解释器。
 
-打包使用官方 `@vscode/vsce` 工具，首次运行需要 npm 网络访问。生成文件为 `pretty-output-0.1.1.vsix`；上传 Marketplace 时选择该文件。修改版本号后会生成对应版本的安装包，发布前清理旧包即可。
+打包使用官方 `@vscode/vsce` 工具，首次运行需要 npm 网络访问。生成文件为 `pretty-agent-output-0.1.1.vsix`；上传 Marketplace 时选择该文件。修改版本号后会生成对应版本的安装包，发布前清理旧包即可。
 
 ## 扩展格式处理器
 
@@ -352,7 +352,7 @@ npm run package
 其他 VS Code 扩展可注册同步 JavaScript 处理器：
 
 ```js
-const extension = vscode.extensions.getExtension('dahudieyu.pretty-output');
+const extension = vscode.extensions.getExtension('dahudieyu.pretty-agent-output');
 if (!extension) return;
 const api = await extension.activate();
 const registration = api.registerFormatter({
@@ -397,7 +397,7 @@ pretty-output/
 ├── CHANGELOG.md         更新记录
 ├── LICENSE              MIT 许可证正文
 ├── README.md            使用与开发说明
-└── pretty-output-0.1.1.vsix
+└── pretty-agent-output-0.1.1.vsix
 ```
 
 ## LICENSE

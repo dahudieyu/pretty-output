@@ -1,5 +1,5 @@
 {
-  "name": "pretty-output",
+  "name": "pretty-agent-output",
   "displayName": "Pretty Output",
   "description": "Extensible terminal formatting for JSON, Python objects, Java records and structural HTML/XML.",
   "version": "0.1.1",
