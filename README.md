@@ -1,4 +1,204 @@
+## English
+
+Pretty Output is a VS Code extension that formats structured terminal output with indentation and colors for brackets, fields, strings, and numbers. Ordinary log lines are preserved.
+
+- Version: `0.1.0`
+- Publisher: `dahudieyu`
+- Extension ID: `dahudieyu.pretty-agent-output`
+- Requires VS Code `1.93.0` or later and a trusted workspace.
+
+### Installation and quick start
+
+In the VS Code Extensions view, select **… → Install from VSIX…** and choose `pretty-agent-output-0.1.0.vsix`.
+
+After installing or updating, restart VS Code, close existing terminals, and create a new terminal so the Python integration can load.
+
+Use Python's default `print()` to format nested data in the same terminal:
+
+```python
+print({"user": {"name": "Alice", "active": True}, "roles": ["admin", "editor"]})
+```
+
+Output (with colors in the terminal):
+
+```python
+{
+    'user': {
+        'name': 'Alice',
+        'active': True
+    },
+    'roles': [
+        'admin',
+        'editor'
+    ]
+}
+```
+
+JSON and structural HTML/XML strings printed by Python are also detected:
+
+```python
+print('{"code":200,"data":{"items":[1,2]},"error":null}')
+print('<div class="card"><h1>Hello</h1><p>Example content</p></div>')
+```
+
+### Supported output
+
+| Format or source | How it is handled |
+| --- | --- |
+| Python dictionaries, lists, tuples, and object repr | Automatically through print in newly created terminals |
+| JSON | Dedicated provider; preserves large integer spellings, field order, and escapes |
+| Structural HTML/XML | Indents nested tags |
+| Java Map/Record and ordinary JS object text | Through the CLI or optional terminal observation |
+| JSON/HTML/XML stdout from C, C++, Java, JS, Ruby, and Perl | Through a CLI pipe or optional terminal observation |
+| Existing text | Clipboard and editor selection commands |
+
+For other programs, pipe stdout through the CLI to display formatted output in the same terminal. Run these examples from the extension directory; Node.js is required:
+
+```sh
+./your-c-program | node src/cli.js
+java YourProgram.java | node src/cli.js
+node your-script.js | node src/cli.js --indent 2
+```
+
+Alternatively, enable `prettyOutput.observeOtherPrograms` to read command output through VS Code Shell Integration and display results in a separate **Pretty Output** terminal. Python output may appear twice when this option is enabled.
+
+### Limitations
+
+- Automatic formatting in the original terminal currently applies to Python print. C, Java, JS, and other programs require a pipe or optional terminal observation.
+- The extension formats output text. It does not format source code or support every language's native object representation.
+- Structured data must start at the beginning of a line, optionally after whitespace. Use `print(data)`; lines such as `print('data:', data)` are preserved.
+- HTML mixed text content, script/style/pre/textarea blocks, unknown JS regular expressions, template literals, and Ruby symbol hashes are preserved.
+- Browser developer tools, notebooks, the Debug Console, and full interactive terminal applications are outside the supported capture paths.
+- Incomplete input or input exceeding the buffer limit is preserved. Escaped `\n` inside strings remains escaped.
+- Pipes receive stdout only and make upstream stdout non-TTY, so they are unsuitable for interactive applications. CLI and observation modes remove terminal control sequences.
+
+### Commands and configuration
+
+Open the Command Palette with Ctrl/Cmd+Shift+P and search for **Pretty Output**. Command labels currently use Chinese; the table below explains them in English.
+
+| Command label | Purpose |
+| --- | --- |
+| 显示格式化终端 | Show the terminal containing clipboard or observed output |
+| 格式化剪贴板 | Format clipboard text for display without modifying the clipboard |
+| 格式化编辑器选中文本 | Format the selection for display without editing the source file |
+| 开关自动格式化 | Toggle automatic formatting |
+| 终端字体设置 | Open terminal font, size, weight, and line-height settings |
+
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| `prettyOutput.enabled` | `true` | Enable automatic formatting |
+| `prettyOutput.originalTerminal` | `true` | Enable Python print integration in the original terminal |
+| `prettyOutput.colors` | `true` | Enable bracket and syntax colors |
+| `prettyOutput.indentSize` | `4` | Indentation width, from 1 to 8 spaces |
+| `prettyOutput.maxBufferSize` | `1048576` | Maximum characters in an input record |
+| `prettyOutput.autoShow` | `true` | Automatically show the observation terminal |
+| `prettyOutput.observeOtherPrograms` | `false` | Also observe output from other programs |
+| `prettyOutput.disabledFormats` | `[]` | Disable providers by ID |
+
+Changes to Python integration settings take effect in newly created terminals. The `NO_COLOR` environment variable disables colors for the Python integration.
+
+### How Python integration works
+
+The extension uses terminal environment variables, including `PYTHONPATH` and `PRETTY_AGENT_*`, to load its bundled `sitecustomize.py` and wrap `builtins.print`. It does not modify your Python installation or project files. An existing sitecustomize module is initialized first.
+
+Only print calls with terminal stdout, the default separator, and a newline are formatted. File writes, redirected output, custom separators, and calls without a trailing newline retain native behavior. Output text is never evaluated as code.
+
+Python's `-I`, `-E`, and `-S` options, or environments that remove PYTHONPATH, bypass this integration. Disable `prettyOutput.originalTerminal` and create a new terminal to restore ordinary behavior.
+
+### Development, testing, and packaging
+
+Open this directory in VS Code and press F5 to launch an Extension Development Host. F5 is only needed for development.
+
+```sh
+npm test
+npm run check
+npm run package
+```
+
+The single test file, `test/test.js`, covers formatting, chunked streams, colors, real programs in multiple languages, and Python print/PTY integration. Python test code is embedded in the same file and runs in a Python subprocess.
+
+Tests cover JSON, HTML/XML, and ordinary logs emitted by Python, JavaScript, C, C++, Java, Ruby, and Perl, plus Node object output, Java Map/Record output, and 500 chunked nested JSON records. These are command-line integration tests; they do not imply full VS Code UI automation coverage.
+
+Node.js and Python are required for the test suite. Missing language runtimes are reported as skipped. Set `PRETTY_REQUIRE_LANGUAGES=1` to fail when a required language runtime is unavailable. Optional overrides:
+
+| Variable | Purpose |
+| --- | --- |
+| `PRETTY_TEST_JAVA` | Path to a Java executable; macOS tests also try existing PyCharm/DBeaver JVMs |
+| `PRETTY_TEST_SDK` | C/C++ SDK path |
+| `PRETTY_TEST_PYTHON` | Python interpreter for integration tests |
+
+Packaging uses the official `@vscode/vsce` tool and requires npm network access on first use. It generates `pretty-agent-output-0.1.0.vsix`, which can be uploaded to Marketplace. Updating the package version changes the generated filename.
+
+### Adding format providers
+
+Processing pipeline: input adapter → bounded stream buffer → format detection → layout → colors → output adapter.
+
+Other VS Code extensions can register synchronous JavaScript providers:
+
+```js
+const extension = vscode.extensions.getExtension('dahudieyu.pretty-agent-output');
+if (!extension) return;
+const api = await extension.activate();
+const registration = api.registerFormatter({
+    id: 'my-format',
+    priority: 100,
+    detect: text => text.startsWith('MYFORMAT:'),
+    format: text => ({
+        status: 'complete',
+        text: text.replace('MYFORMAT:', 'MYFORMAT:\n')
+    })
+});
+context.subscriptions.push(registration);
+```
+
+Provider statuses are `complete`, `incomplete` (wait for more input), and `reject` (preserve the input). Exceptions are isolated, but providers must still run quickly and avoid side effects. Built-in priorities: json (30), markup (20), java-object (15), python-repr (10).
+
+Call `api.format(text, options)` to process text directly. Options include indentSize, maxBufferSize, and disabledFormats.
+
+Python's original-terminal integration uses a separate Python provider implementation to avoid spawning an external process for every print call:
+
+```python
+from pretty_agent_output import register_formatter
+
+unregister = register_formatter(
+    'my-format',
+    detect=lambda text: text.startswith('MYFORMAT:'),
+    formatter=lambda text, indent: text.replace('MYFORMAT:', 'MYFORMAT:\n'),
+    priority=100,
+)
+```
+
+JavaScript and Python registrations are independent. Implement a provider for the input path you need.
+
+### Project layout
+
+```text
+pretty-output/
+├── .vscode/             Development launch configuration
+├── assets/icon.png      Extension icon
+├── python/              Python original-terminal adapter
+├── src/                 VS Code extension, providers, and CLI
+├── test/test.js         Single test file
+├── package.json         Extension manifest and development commands
+├── CHANGELOG.md         Release notes
+├── LICENSE              Full MIT license text
+├── README.md            Usage and development documentation
+└── pretty-agent-output-0.1.0.vsix
+```
+
+### License
+
+The project uses the MIT license. The `license` field in `package.json` is `MIT`, and the root `LICENSE` file contains the full license text and copyright notice. This file is included in the extension package.
+
+The copyright notice is `Copyright (c) 2026 dahudieyu`. Keep the license text with the project; the full terms are defined in LICENSE.
+
+
+
 # Pretty Output
+
+[中文说明](#中文说明) | [English](#english)
+
+## 中文说明
 
 VS Code 终端输出格式化插件。将嵌套数据展开缩进，并为括号、字段、字符串和数字配色；普通日志保留原样。
 
@@ -183,3 +383,5 @@ pretty-output/
 项目采用 MIT 许可证，`package.json` 的 `license` 字段为 `MIT`，根目录 `LICENSE` 保存许可证完整正文与版权声明。发布包会包含此文件。
 
 许可证文件不是运行脚本，也不需要编译。当前版权声明为 `Copyright (c) 2026 dahudieyu`；保留许可证正文即可。具体授权条件以 LICENSE 全文为准。
+
+---
