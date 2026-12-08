@@ -1,0 +1,8 @@
+**
+!package.json
+!README.md
+!LICENSE
+!CHANGELOG.md
+!src/**
+!python/*.py
+!assets/icon.png

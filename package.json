@@ -1,0 +1,120 @@
+{
+  "name": "pretty-agent-output",
+  "displayName": "Pretty Output",
+  "description": "Extensible terminal formatting for JSON, Python objects, Java records and structural HTML/XML.",
+  "version": "0.1.0",
+  "publisher": "dahudieyu",
+  "engines": {
+    "vscode": "^1.93.0"
+  },
+  "categories": [
+    "Other",
+    "Formatters"
+  ],
+  "main": "./src/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "scripts": {
+    "test": "node --test test/test.js",
+    "check": "node --check src/extension.js && node --check src/registry.js && node --check src/markup.js && node --check src/stream.js && node --check src/cli.js",
+    "package": "npx --yes @vscode/vsce package --allow-missing-repository --no-dependencies"
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "prettyOutput.show",
+        "title": "Pretty Output: 显示格式化终端"
+      },
+      {
+        "command": "prettyOutput.clipboard",
+        "title": "Pretty Output: 格式化剪贴板"
+      },
+      {
+        "command": "prettyOutput.selection",
+        "title": "Pretty Output: 格式化编辑器选中文本"
+      },
+      {
+        "command": "prettyOutput.toggle",
+        "title": "Pretty Output: 开关自动格式化"
+      },
+      {
+        "command": "prettyOutput.fontSettings",
+        "title": "Pretty Output: 终端字体设置"
+      }
+    ],
+    "configuration": {
+      "title": "Pretty Output",
+      "properties": {
+        "prettyOutput.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "启用自动输出格式化。"
+        },
+        "prettyOutput.autoShow": {
+          "type": "boolean",
+          "default": true,
+          "description": "发现可格式化输出时显示 Pretty Output 终端（保留键盘焦点）。"
+        },
+        "prettyOutput.indentSize": {
+          "type": "number",
+          "default": 4,
+          "minimum": 1,
+          "maximum": 8,
+          "description": "缩进空格数。"
+        },
+        "prettyOutput.maxBufferSize": {
+          "type": "number",
+          "default": 1048576,
+          "minimum": 1024,
+          "maximum": 10485760,
+          "description": "单个待格式化片段的最大字符数，超限时原样输出。"
+        },
+        "prettyOutput.originalTerminal": {
+          "type": "boolean",
+          "default": true,
+          "description": "在新建终端为 Python print 启用原终端格式化，通过 PYTHONPATH 加载 print 包装器。更改后需新建终端；关闭后恢复旁路显示。"
+        },
+        "prettyOutput.colors": {
+          "type": "boolean",
+          "default": true,
+          "description": "对格式化结果启用彩虹括号和语法配色。更改后新建终端生效。"
+        },
+        "prettyOutput.observeOtherPrograms": {
+          "type": "boolean",
+          "default": false,
+          "description": "同时监听其他程序的 Shell Integration 输出，并在 Pretty Output 终端显示；Python 原终端输出可能重复显示。"
+        },
+        "prettyOutput.disabledFormats": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "禁用处理器 ID，例如 json、python-repr、markup 或第三方 ID。Python 原终端模式需新建终端生效。"
+        }
+      }
+    }
+  },
+  "license": "MIT",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "原终端模式需要为 Python 进程加载 print 包装器。"
+    }
+  },
+  "icon": "assets/icon.png",
+  "keywords": [
+    "terminal",
+    "pretty print",
+    "python",
+    "json",
+    "html",
+    "xml",
+    "formatter"
+  ],
+  "galleryBanner": {
+    "color": "#050b22",
+    "theme": "dark"
+  }
+}
